@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>네온 바스티온 TD — 전략 타워 디펜스</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header / Resource Bar -->
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-badge">TD</span>
+        <div>
+          <h1>네온 바스티온 TD</h1>
+          <p class="brand-sub">전략 타워 디펜스 · 3개 전장 · 5종 타워</p>
+        </div>
+      </div>
+
+      <div class="resource-strip">
+        <div class="res-pill gold-pill" title="보유 골드">
+          <span>🪙 골드</span>
+          <strong id="goldVal">240</strong>
+        </div>
+        <div class="res-pill material-pill" title="진화 재료 (4단계 타워 진화에 3개 필요)">
+          <span>🧬 재료</span>
+          <strong id="materialsVal">0</strong>
+        </div>
+        <div class="res-pill life-pill" title="코어 내구도">
+          <span>❤️ 코어</span>
+          <strong id="livesVal">20</strong>
+        </div>
+        <div class="res-pill wave-pill" title="현재 웨이브">
+          <span>🌊 웨이브</span>
+          <strong id="waveVal">0 / 15</strong>
+        </div>
+        <div class="res-pill score-pill" title="점수">
+          <span>🏆 점수</span>
+          <strong id="scoreVal">0</strong>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="speedBtn" class="ctrl-btn" type="button" title="배속 전환">1x</button>
+        <button id="pauseBtn" class="ctrl-btn" type="button" title="일시정지 (P)">⏸</button>
+        <button id="muteBtn" class="ctrl-btn" type="button" title="음소거 (M)">🔊</button>
+        <button id="lobbyBtn" class="ctrl-btn" type="button" title="맵 선택">🗺 맵</button>
+        <a id="downloadPcBtn" class="ctrl-btn download-btn" href="dist/NeonBastionTD_PC.zip" download="NeonBastionTD_PC.zip" title="PC 실행 파일(.exe) 및 리소스 패키지 다운로드">💾 PC 다운로드</a>
+      </div>
+    </header>
+
+    <!-- Main Game Area -->
+    <div class="main-grid">
+      <!-- Left/Center Canvas Board -->
+      <div class="board-column">
+        <div class="canvas-frame">
+          <canvas id="gameCanvas" width="900" height="540" aria-label="타워 디펜스 전장"></canvas>
+
+          <!-- Floating Banner / Boss Alert -->
+          <div id="alertBanner" class="alert-banner"></div>
+
+          <!-- Placement Hint -->
+          <div id="modeBanner" class="mode-banner hidden"></div>
+
+          <!-- Map Select / Start Overlay -->
+          <div id="startOverlay" class="overlay visible">
+            <div class="modal-card wide">
+              <p class="eyebrow">TACTICAL TOWER DEFENSE</p>
+              <h2>방어할 전장을 선택하세요</h2>
+              <p class="desc">5종류의 타워를 배치·업그레이드하고 지휘관 스킬로 15웨이브의 침공을 막아내세요.</p>
+
+              <div id="mapGrid" class="map-grid">
+                <button type="button" class="map-card selected" data-map="canyon">
+                  <div class="map-header">
+                    <strong>네온 캐니언</strong>
+                    <span class="diff-tag easy">표준</span>
+                  </div>
+                  <p>구불구불한 S자 협곡 경로로 타워 화력을 집중하기 좋은 기본 전장입니다.</p>
+                </button>
+                <button type="button" class="map-card" data-map="crossroad">
+                  <div class="map-header">
+                    <strong>크로스로드 요새</strong>
+                    <span class="diff-tag medium">전술</span>
+                  </div>
+                  <p>두 갈래에서 진입한 적이 중앙 합류 지점을 거쳐 코어로 진격합니다.</p>
+                </button>
+                <button type="button" class="map-card" data-map="spiral">
+                  <div class="map-header">
+                    <strong>스파이럴 코어</strong>
+                    <span class="diff-tag hard">고급</span>
+                  </div>
+                  <p>외곽에서 중심으로 말려 들어가는 나선형 요새입니다. 중앙 섬 활용이 핵심입니다.</p>
+                </button>
+              </div>
+
+              <div class="tips-row">
+                <span>단축키: <kbd>1~5</kbd> 타워 선택</span>
+                <span><kbd>Space</kbd> 다음 웨이브</span>
+                <span><kbd>U</kbd> 업그레이드</span>
+                <span><kbd>Del</kbd> 판매</span>
+              </div>
+
+              <button id="startGameBtn" class="primary-btn" type="button">전투 시작</button>
+            </div>
+          </div>
+
+          <!-- Pause Overlay -->
+          <div id="pauseOverlay" class="overlay">
+            <div class="modal-card compact">
+              <p class="eyebrow">PAUSED</p>
+              <h2>작전 일시정지</h2>
+              <p class="desc">전술을 점검한 뒤 방어를 계속하세요.</p>
+              <div class="btn-row">
+                <button id="resumeBtn" class="primary-btn" type="button">재개하기</button>
+                <button id="restartBtn" class="secondary-btn" type="button">다시 시작</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- End Overlay (Victory / Defeat) -->
+          <div id="endOverlay" class="overlay">
+            <div class="modal-card compact">
+              <p id="endEyebrow" class="eyebrow">MISSION RESULT</p>
+              <h2 id="endTitle">방어 완료!</h2>
+              <p id="endDesc" class="desc">모든 웨이브를 성공적으로 격퇴했습니다.</p>
+              <div class="end-stats">
+                <div><span>도달 웨이브</span><strong id="endWave">15 / 15</strong></div>
+                <div><span>처치 수</span><strong id="endKills">0</strong></div>
+                <div><span>최종 점수</span><strong id="endScore">0</strong></div>
+              </div>
+              <div class="btn-row">
+                <button id="playAgainBtn" class="primary-btn" type="button">같은 맵 재도전</button>
+                <button id="chooseMapBtn" class="secondary-btn" type="button">맵 선택</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Build Dock & Commander Skills -->
+        <div class="bottom-dock">
+          <div id="towerDock" class="tower-dock">
+            <button type="button" class="tower-btn" data-tower="pulse">
+              <span class="hotkey">1</span>
+              <span class="t-icon" style="color:#38bdf8">⌖</span>
+              <div class="t-meta">
+                <strong>펄스 캐논</strong>
+                <small>70G · 빠른 단일 사격</small>
+              </div>
+            </button>
+            <button type="button" class="tower-btn" data-tower="cryo">
+              <span class="hotkey">2</span>
+              <span class="t-icon" style="color:#67e8f9">❄</span>
+              <div class="t-meta">
+                <strong>크라이오</strong>
+                <small>90G · 범위 둔화 파동</small>
+              </div>
+            </button>
+            <button type="button" class="tower-btn" data-tower="mortar">
+              <span class="hotkey">3</span>
+              <span class="t-icon" style="color:#fb923c">💥</span>
+              <div class="t-meta">
+                <strong>박격포</strong>
+                <small>120G · 광역 폭발 포격</small>
+              </div>
+            </button>
+            <button type="button" class="tower-btn" data-tower="tesla">
+              <span class="hotkey">4</span>
+              <span class="t-icon" style="color:#c084fc">⚡</span>
+              <div class="t-meta">
+                <strong>테슬라 코일</strong>
+                <small>140G · 연쇄 번개 공격</small>
+              </div>
+            </button>
+            <button type="button" class="tower-btn" data-tower="railgun">
+              <span class="hotkey">5</span>
+              <span class="t-icon" style="color:#f43f5e">🎯</span>
+              <div class="t-meta">
+                <strong>레일 저격탑</strong>
+                <small>175G · 초장거리 관통</small>
+              </div>
+            </button>
+          </div>
+
+          <div class="skill-dock">
+            <button id="skillStrikeBtn" class="skill-btn" type="button" title="원하는 위치에 광역 폭격">
+              <span class="skill-title">☄️ 오비탈 폭격</span>
+              <small id="skillStrikeCd">준비 완료</small>
+            </button>
+            <button id="skillOverclockBtn" class="skill-btn" type="button" title="8초간 모든 타워 공속 +45%">
+              <span class="skill-title">⚡ 오버클럭</span>
+              <small id="skillOverclockCd">준비 완료</small>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Tactical Sidebar -->
+      <aside class="side-panel">
+        <!-- Wave Control Card -->
+        <section class="panel-card">
+          <div class="panel-head">
+            <h3>웨이브 통제</h3>
+            <label class="auto-toggle">
+              <input id="autoWaveChk" type="checkbox" />
+              <span>자동 시작</span>
+            </label>
+          </div>
+          <p id="nextWaveInfo" class="wave-preview">다음 웨이브: 솔저 봇 x8</p>
+          <div id="waveTimerBox" class="wave-timer">⏱ 시간 내 처치 시 🧬 재료 +1</div>
+          <button id="nextWaveBtn" class="primary-btn small-btn" type="button">
+            웨이브 시작 (Space)
+          </button>
+        </section>
+
+        <!-- Tower Inspector / Build Info Card -->
+        <section class="panel-card inspector-card">
+          <div class="panel-head">
+            <h3 id="inspectorTitle">전술 정보</h3>
+            <span id="inspectorLevel" class="lv-badge hidden">Lv.1</span>
+          </div>
+
+          <div id="inspectorEmpty" class="inspector-empty">
+            <p>하단에서 타워를 골라 빈 타일에 배치하거나, 배치된 타워를 클릭해 업그레이드하세요.</p>
+            <div class="legend-list">
+              <div><span class="dot scout"></span> <strong>스카웃</strong>: 고속 침투</div>
+              <div><span class="dot tank"></span> <strong>헤비 탱크</strong>: 고체력 중장갑</div>
+              <div><span class="dot midboss"></span> <strong>엘리트 보스 (3·6·9·12)</strong>: 처치 시 🧬+2</div>
+              <div><span class="dot boss"></span> <strong>오버로드 (5·10·15)</strong>: 처치 시 🧬+3</div>
+            </div>
+          </div>
+
+          <div id="inspectorBody" class="inspector-body hidden">
+            <div class="stat-grid">
+              <div><span>공격력</span><strong id="inspDmg">0</strong></div>
+              <div><span>사거리</span><strong id="inspRange">0</strong></div>
+              <div><span>연사/쿨</span><strong id="inspRate">0</strong></div>
+              <div><span>처치 수</span><strong id="inspKills">0</strong></div>
+            </div>
+            <p id="inspSpecial" class="insp-special"></p>
+
+            <div class="priority-row">
+              <span>목표 우선순위</span>
+              <button id="priorityBtn" class="priority-btn" type="button">선두</button>
+            </div>
+
+            <div class="inspector-actions">
+              <button id="upgradeBtn" class="upgrade-btn" type="button">업그레이드 (U)</button>
+              <button id="sellBtn" class="sell-btn" type="button">판매 (Del)</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Battle Log -->
+        <section class="panel-card log-card">
+          <h3>전투 로그</h3>
+          <ul id="battleLog" class="battle-log">
+            <li>전장에 오신 것을 환영합니다.</li>
+          </ul>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <script src="game.js" defer></script>
+</body>
+</html>
